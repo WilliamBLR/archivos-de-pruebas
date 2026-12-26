@@ -43,8 +43,6 @@ RAMOS = [
 
 # Libros completos de editorial: no se publican en la página.
 OMITIR = [("electro", "Material")]
-# Pautas marcadas para docentes: tampoco se publican.
-OMITIR_NOMBRE = re.compile(r"pauta docentes?", re.I)
 
 
 def ramo_nuevo(carpeta):
@@ -171,8 +169,6 @@ def procesar(ramo, archivos):
     grupos, revisar = {}, []
     for a in archivos:
         if any(ramo["id"] == r and a["ruta"] and a["ruta"][0] == c for r, c in OMITIR):
-            continue
-        if OMITIR_NOMBRE.search(a["nombre"]):
             continue
         base = EXT.sub("", a["nombre"]).strip()
         ext = (EXT.search(a["nombre"]) or [None, "pdf"])[1].lower()
