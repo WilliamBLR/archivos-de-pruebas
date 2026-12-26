@@ -1,18 +1,18 @@
 (function () {
   const $ = id => document.getElementById(id);
   const RAMOS = BANCO.ramos;
-  const AREAS = {
-    algebra1: ['mate', 'Matemática'], algebra2: ['mate', 'Matemática'], calculo3: ['mate', 'Matemática'], edo: ['mate', 'Matemática'],
-    fisica1: ['fisica', 'Física'], electro: ['fisica', 'Física'], progra: ['info', 'Informática'],
-  };
+  const AREAS = {mate: 'Matemática', fisica: 'Física', info: 'Informática'};
+  const BASE = new URL('.', document.currentScript.src); // raíz del sitio, también desde la página de un ramo
   const TIPOS = {PEP: 'PEP', Control: 'Controles', Recuperativa: 'POR y recuperativas', Material: 'Guías y apuntes'};
   const ICONOS = {
     atras: '<svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',
     ir: '<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
     abre: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
     bajar: '<svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>',
+    enviar: '<svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M5 12v8h14v-8"/></svg>',
     fuera: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9M18 14v6H4V6h6"/></svg>',
   };
+  const TACTIL = matchMedia('(pointer:coarse)');
   const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 
   // h('a', {class: 'x', href: '#'}, 'texto', otroNodo): todo texto entra como texto, nunca como HTML
@@ -44,7 +44,7 @@
   // Una entrada por evaluación ("PEP 1") o por colección de material ("Guías"), con los archivos de todos los semestres
   const porId = new Map();
   for (const r of RAMOS) {
-    [r.clase, r.area] = AREAS[r.id] || {mate: ['mate', 'Matemática'], fisica: ['fisica', 'Física'], info: ['info', 'Informática']}[r.area] || ['otra', 'Módulo básico'];
+    r.clase = AREAS[r.area] ? r.area : 'otra'; r.area = AREAS[r.area] || 'Módulo básico';
     const propias = new Map();
     for (const g of r.grupos || []) {
       const material = g.tipo === 'Material', nombre = material ? g.detalle : g.nombre, clave = g.tipo + nombre;
@@ -90,7 +90,7 @@
     const malla = h('div', {class: 'malla'}, niveles.map(n => {
       const suyos = RAMOS.filter(r => r.nivel === n);
       return h('section', {class: 'nivel'}, h('h2', {}, 'Nivel ' + n), suyos.map(r => {
-        const a = h('a', {class: 'ramo ' + r.clase + (suyos.length === 1 ? ' solo' : ''), href: '#r/' + r.id, 'data-ramo': r.id});
+        const a = h('a', {class: 'ramo ' + r.clase + (suyos.length === 1 ? ' solo' : ''), ...link('r/' + r.id), 'data-ramo': r.id});
         a.append(h('span', {class: 'dibujo'}, lienzo(r, a)), h('span', {class: 'nombre'}, r.nombre),
           h('small', {}, r.area + ', ' + (r.carpetas ? cuantos(r.carpetas.length, 'carpeta', 'carpetas') : cuantos(r.total, 'archivo', 'archivos'))));
         return a;
@@ -109,7 +109,7 @@
         new Date(a, m - 1, d).toLocaleDateString('es-CL', {day: 'numeric', month: 'long', year: 'numeric'}) + '.'));
   }
 
-  const fila = (a, titulo, nota) => h('a', {class: 'linea ' + a.entrada.ramo.clase, href: '#' + a.id},
+  const fila = (a, titulo, nota) => h('a', {class: 'linea ' + a.entrada.ramo.clase, ...link(a.id)},
     h('span', {}, titulo, nota && h('small', {}, nota)), icono('ir'));
 
   // ---------- Página de un ramo ----------
@@ -145,16 +145,27 @@
     const rango = r.linea.length ? ', de ' + r.linea[0].slice(0, 4) + ' a ' + r.linea[r.linea.length - 1].slice(0, 4) : '';
     return [
       h('div', {class: 'franja ' + r.clase, style: 'view-transition-name:campo'}, lienzo(r),
-        h('div', {class: 'ancho'}, h('a', {class: 'volver', href: '#', icono: 'atras'}, 'Malla'),
+        h('div', {class: 'ancho'},
+          h('div', {class: 'arriba'}, h('a', {class: 'volver', ...link(''), icono: 'atras'}, 'Malla'),
+            h('button', {type: 'button', class: 'volver', icono: 'enviar', onclick: ev => compartir(r, ev.currentTarget)}, h('span', {'aria-live': 'polite'}, 'Compartir'))),
           h('div', {}, h('h1', {}, r.nombre),
             h('p', {}, 'Nivel ' + r.nivel + ', ' + (r.carpetas ? cuantos(r.carpetas.length, 'carpeta', 'carpetas') : cuantos(r.total, 'archivo', 'archivos') + rango))))),
       cuerpo];
   }
 
+  // En el celular abre el menú de compartir; en el computador copia el link
+  async function compartir(r, boton) {
+    const url = urlDe('r/' + r.id), texto = boton.querySelector('span');
+    if (TACTIL.matches && navigator.share) return navigator.share({title: r.nombre, url}).catch(() => {}); // cerró el menú
+    try { await navigator.clipboard.writeText(url); texto.textContent = 'Link copiado'; }
+    catch { texto.textContent = 'Copia el link de arriba'; }
+    setTimeout(() => { texto.textContent = 'Compartir'; }, 2200);
+  }
+
   function tarjeta(e, as, i) {
     const hay = new Set(semestresDe(as)), n = [...hay].filter(p => p.includes('-')).length;
     const linea = e.ramo.linea;
-    return h('a', {class: 'tarjeta', href: '#' + as[0].id, style: '--i:' + i},
+    return h('a', {class: 'tarjeta', ...link(as[0].id), style: '--i:' + i},
       h('span', {class: 'nombre'}, e.nombre, icono('ir')),
       h('p', {}, n ? cuantos(n, 'semestre', 'semestres') + ', ' + cuantos(as.length, 'archivo', 'archivos') : cuantos(as.length, 'archivo', 'archivos')),
       linea.length > 0 && h('div', {class: 'tiempo', 'aria-hidden': 'true'}, linea.map((p, j) => h('i', {class: hay.has(p) ? 'si' : null, style: '--j:' + j, title: p + (hay.has(p) ? '' : ': no hay')}))),
@@ -174,7 +185,7 @@
     const pagina = h('div', {class: 'visor ' + r.clase},
       h('aside', {class: 'panel'},
         h('div', {class: 'cabeza', style: 'view-transition-name:campo'}, lienzo(r),
-          h('a', {class: 'volver', href: '#r/' + r.id, icono: 'atras', 'aria-label': 'Volver a ' + r.nombre}, r.nombre.length > 24 ? 'Volver al ramo' : r.nombre),
+          h('a', {class: 'volver', ...link('r/' + r.id), icono: 'atras', 'aria-label': 'Volver a ' + r.nombre}, r.nombre.length > 24 ? 'Volver al ramo' : r.nombre),
           h('div', {}, visor.titulo, visor.sub)),
         visor.ajustes, h('div', {class: 'acciones'}, visor.bajar, visor.drive)),
       visor.hoja);
@@ -198,11 +209,12 @@
     if (foco) (visor.ajustes.querySelector(`[data-f="${foco}"][aria-pressed=true]`) || visor.ajustes.querySelector(`[data-f="${foco}"]`))?.focus();
     // hoja de espera mientras Drive entrega el archivo
     visor.hoja.classList.remove('lista');
+    const hoja = visor.hoja;
     const marco = h('iframe', {title: document.title, allow: 'autoplay; fullscreen', src: 'https://drive.google.com/file/d/' + a.id + '/preview'});
-    marco.addEventListener('load', () => { if (actual === a) setTimeout(() => visor.hoja.classList.add('lista'), 250); });
+    marco.addEventListener('load', () => { if (actual === a) setTimeout(() => { if (actual === a) hoja.classList.add('lista'); }, 250); });
     visor.hoja.replaceChildren(h('div', {class: 'papel'}, h('p', {}, 'Abriendo ' + (e.material ? a.etiqueta : e.nombre + ' ' + a.periodo) + '…'),
       [70, 96, 88, 45, 92, 80, 97, 60, 85, 38].map((w, j) => h('i', {style: `width:${w}%;--j:${j}`}))), marco);
-    history.replaceState(null, '', '#' + a.id);
+    history.replaceState(null, '', urlDe(a.id));
     rutaActual = a.id;
   }
 
@@ -251,7 +263,7 @@
         total += as.length;
         filas.push(h('div', {class: 'hallazgo'}, h('span', {class: 'nombre'}, e.nombre), e.material
           ? h('div', {class: 'archivos', style: 'padding:0'}, as.map(a => fila(a, a.etiqueta, a.nota)))
-          : h('div', {class: 'opciones'}, semestresDe(as).map(p => h('a', {class: 'op', href: '#' + as.find(a => a.periodo === p).id}, nombrePeriodo(p))))));
+          : h('div', {class: 'opciones'}, semestresDe(as).map(p => h('a', {class: 'op', ...link(as.find(a => a.periodo === p).id)}, nombrePeriodo(p))))));
       }
       const carpetas = (r.carpetas || []).filter(c => { const w = palabras(r.nombre + ' , ' + c.nombre); return q.every(p => w.some(x => x.startsWith(p))); });
       total += carpetas.length;
@@ -265,12 +277,28 @@
   }
 
   // ---------- Navegación ----------
-  // '#' portada, '#r/<ramo>' ramo, '#<id de Drive>' archivo
+  // Rutas: '' portada, 'r/<ramo>' ramo, '<id de Drive>' archivo.
+  // Cada ramo tiene su propia dirección (/fisica1/) para que al compartirla se vea su imagen; el archivo va después del #.
+  function urlDe(ruta) {
+    const a = porId.get(ruta);
+    return new URL(a ? a.entrada.ramo.id + '/#' + a.id : ruta ? ruta.slice(2) + '/' : '.', BASE).href;
+  }
+  function link(ruta) { return {href: urlDe(ruta), 'data-ruta': ruta}; }
+  const esRamo = id => RAMOS.some(r => r.id === id);
+  function leerRuta() {
+    const tras = location.hash.slice(1), carpeta = location.pathname.slice(BASE.pathname.length).split('/')[0];
+    if (porId.has(tras) || tras.startsWith('r/') && esRamo(tras.slice(2))) return tras; // '#r/…' son los links antiguos
+    return esRamo(carpeta) ? 'r/' + carpeta : '';
+  }
+  function ir(ruta) {
+    if (ruta !== rutaActual) history.pushState(null, '', urlDe(ruta));
+    navegar();
+  }
   let rutaActual = null;
   const buscar = $('buscar');
 
   function pintar() {
-    const ruta = location.hash.slice(1), q = palabras(buscar.value);
+    const ruta = leerRuta(), q = palabras(buscar.value);
     const archivo = porId.get(ruta), ramo = RAMOS.find(r => ruta === 'r/' + r.id);
     visor = null; actual = null; rutaActual = ruta;
     document.title = 'Banco de evaluaciones' + (ramo ? ' · ' + ramo.nombre : '');
@@ -279,7 +307,7 @@
   }
 
   function navegar() {
-    const previa = rutaActual, ruta = location.hash.slice(1);
+    const previa = rutaActual, ruta = leerRuta();
     if (ruta === previa && !buscar.value) return;
     if (hayNuevo && !porId.has(ruta)) return location.reload();
     buscar.value = '';
@@ -295,7 +323,12 @@
     });
   }
 
-  addEventListener('hashchange', navegar);
+  addEventListener('popstate', navegar);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-ruta]');
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // abrir en otra pestaña sigue igual
+    e.preventDefault(); ir(a.dataset.ruta);
+  });
   buscar.addEventListener('input', () => { pintar(); scrollTo(0, 0); });
   $('formulario').addEventListener('submit', e => { e.preventDefault(); document.querySelector('.resultados a')?.focus(); });
 
@@ -305,8 +338,8 @@
     if (e.key === '/' && !escribe) { e.preventDefault(); buscar.focus(); buscar.select(); }
     else if (e.key === 'Escape') {
       if (buscar.value) { buscar.value = ''; pintar(); }
-      else if (actual) location.hash = 'r/' + actual.entrada.ramo.id;
-      else if (rutaActual) location.hash = '';
+      else if (actual) ir('r/' + actual.entrada.ramo.id);
+      else if (rutaActual) ir('');
       buscar.blur();
     } else if (actual && !actual.entrada.material && !escribe && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       const s = semestresDe(actual.entrada.archivos.filter(a => pasa(a) || a === actual));
@@ -322,7 +355,7 @@
   let hayNuevo = false;
   async function revisar() {
     try {
-      const r = await fetch('data.js', {cache: 'no-cache'});
+      const r = await fetch(new URL('data.js', BASE), {cache: 'no-cache'});
       if (!r.ok) return;
       const texto = await r.text();
       const ramos = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1)).ramos;
@@ -336,5 +369,6 @@
   revisar();
   setInterval(revisar, location.hostname === 'localhost' ? 60000 : 300000);
 
+  history.replaceState(null, '', urlDe(leerRuta()));
   pintar();
 })();

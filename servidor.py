@@ -8,6 +8,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import actualizar
+import paginas
 
 CADA = 5 * 60
 
@@ -16,6 +17,25 @@ class Pagina(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def do_GET(self):
+        # la portada y cada ramo se arman al momento, igual que en el sitio publicado
+        partes = [p for p in self.path.split("?")[0].split("/") if p]
+        if len(partes) < 2:
+            banco = paginas.leer_banco()
+            ramo = next((r for r in banco["ramos"] if partes == [r["id"]]), None)
+            if ramo and not self.path.split("?")[0].endswith("/"):
+                self.send_response(301)
+                self.send_header("Location", f'/{ramo["id"]}/')
+                return self.end_headers()
+            if ramo or not partes:
+                cuerpo = paginas.pagina(banco, ramo).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(cuerpo)))
+                self.end_headers()
+                return self.wfile.write(cuerpo)
+        super().do_GET()
 
     def log_message(self, *args):
         pass

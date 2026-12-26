@@ -181,8 +181,10 @@ function flecha(c, x1, y1, x2, y2) {
 }
 
 // Pone un dibujo en un canvas. Se anima siempre, o solo al pasar sobre `zona`.
+const dibujoDe = (id, area) => DIBUJOS[id] ? id : {fisica: 'onda', info: 'progra'}[area] || 'curva';
+
 function lienzo(ramo, zona) {
-  const id = DIBUJOS[ramo.id] ? ramo.id : {fisica: 'onda', info: 'progra'}[ramo.clase] || 'curva';
+  const id = dibujoDe(ramo.id, ramo.clase);
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   const quieto = matchMedia('(prefers-reduced-motion:reduce)');
   cv.setAttribute('aria-hidden', 'true');

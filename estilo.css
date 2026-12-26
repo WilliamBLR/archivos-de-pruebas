@@ -97,6 +97,7 @@ kbd{font:inherit;font-size:13px;line-height:22px;min-width:24px;padding:0 6px;te
 .franja h1{font-size:clamp(32px,4.6vw,58px);max-width:15ch}
 .franja p{margin-top:10px}
 .volver{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:10px;font-weight:600;color:#fff;background:rgb(0 0 0/.22);transition:background .2s}
+.arriba{display:flex;justify-content:space-between;gap:12px}
 .volver:hover{background:rgb(0 0 0/.38)}
 .volver svg{transition:transform .25s var(--curva)}
 .volver:hover svg{transform:translateX(-3px)}

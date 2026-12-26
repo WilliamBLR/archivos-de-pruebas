@@ -30,14 +30,14 @@ def leer_raiz():
 # sol: si el nombre no dice nada, ¿el PDF trae solución?
 # modo "carpetas": el ramo se muestra como accesos directos a sus carpetas
 RAMOS = [
-    {"id": "algebra1", "nombre": "Álgebra I", "nivel": 1, "clave": "Nivel 1 - Álgebra I", "sol": False},
-    {"id": "fisica1", "nombre": "Física I", "nivel": 1, "clave": "Nivel 1 - Física I", "sol": False},
-    {"id": "algebra2", "nombre": "Álgebra II", "nivel": 2, "clave": "Nivel 2 - Álgebra 2", "sol": False},
-    {"id": "progra", "nombre": "Fundamentos de Programación", "nivel": 2,
+    {"id": "algebra1", "area": "mate", "nombre": "Álgebra I", "nivel": 1, "clave": "Nivel 1 - Álgebra I", "sol": False},
+    {"id": "fisica1", "area": "fisica", "nombre": "Física I", "nivel": 1, "clave": "Nivel 1 - Física I", "sol": False},
+    {"id": "algebra2", "area": "mate", "nombre": "Álgebra II", "nivel": 2, "clave": "Nivel 2 - Álgebra 2", "sol": False},
+    {"id": "progra", "area": "info", "nombre": "Fundamentos de Programación", "nivel": 2,
      "clave": "Nivel 2 - Fundamentos de Programación", "modo": "carpetas"},
-    {"id": "calculo3", "nombre": "Cálculo III", "nivel": 3, "clave": "Nivel 3 - Calculo III", "sol": True},
-    {"id": "electro", "nombre": "Electromagnetismo", "nivel": 3, "clave": "Nivel 3 - Electromagnetismo", "sol": False},
-    {"id": "edo", "nombre": "Ecuaciones Diferenciales y Métodos Numéricos", "nivel": 4,
+    {"id": "calculo3", "area": "mate", "nombre": "Cálculo III", "nivel": 3, "clave": "Nivel 3 - Calculo III", "sol": True},
+    {"id": "electro", "area": "fisica", "nombre": "Electromagnetismo", "nivel": 3, "clave": "Nivel 3 - Electromagnetismo", "sol": False},
+    {"id": "edo", "area": "mate", "nombre": "Ecuaciones Diferenciales y Métodos Numéricos", "nivel": 4,
      "clave": "Nivel 4 - Ecuaciones", "sol": True},
 ]
 
@@ -237,9 +237,7 @@ def main():
         if not c:
             print("No encontré la carpeta de", r["nombre"])
             continue
-        salida = {"id": r["id"], "nombre": r["nombre"], "nivel": r["nivel"]}
-        if "area" in r:
-            salida["area"] = r["area"]
+        salida = {"id": r["id"], "nombre": r["nombre"], "nivel": r["nivel"], "area": r["area"]}
         if r.get("modo") == "carpetas":
             salida["carpetas"] = [{"id": x["id"], "nombre": x["nombre"]} for x in listar(c["id"]) if x["carpeta"]]
             print(f'{r["nombre"]}: {len(salida["carpetas"])} carpetas')

@@ -50,8 +50,7 @@ jobs:
       - name: Preparar la página
         if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
         run: |
-          mkdir _sitio
-          cp index.html estilo.css dibujos.js app.js data.js _sitio/
+          python3 paginas.py _sitio
 
       - uses: actions/configure-pages@v6
         if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'

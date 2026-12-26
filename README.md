@@ -13,6 +13,10 @@ Los archivos están en Google Drive. Cada 15 minutos, aproximadamente, una acci�
 
 Un ramo nuevo aparece solo si su carpeta se llama, por ejemplo, `Nivel 1 - Cálculo I`.
 
+## Links para compartir
+
+Cada ramo tiene su propia dirección, por ejemplo https://williamblr.github.io/archivos-de-pruebas/fisica1/, con su imagen y su resumen. Los arma `paginas.py`. Si cambias el diseño de `tarjeta.html`, vuelve a crear las imágenes con `python paginas.py --imagenes`.
+
 ## Probarla en el computador
 
 Crea un archivo `raiz.txt` con el id de la carpeta de Drive y ejecuta `python servidor.py`. Se abre en http://localhost:8765.
