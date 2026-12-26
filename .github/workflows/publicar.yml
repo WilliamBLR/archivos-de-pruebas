@@ -1,0 +1,65 @@
+name: Actualizar y publicar
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,22,37,52 * * * *" # cada 15 minutos
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Leer el Drive
+        env:
+          DRIVE_RAIZ: ${{ secrets.DRIVE_RAIZ }}
+        run: python3 actualizar.py
+
+      - name: Guardar la lista si cambió
+        id: lista
+        run: |
+          if git diff --quiet -- data.js; then
+            echo "cambio=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "cambio=si" >> "$GITHUB_OUTPUT"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data.js
+            git commit -m "Actualizar lista de archivos"
+            git pull --rebase origin main
+            git push
+          fi
+
+      - name: Preparar la página
+        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+        run: |
+          mkdir _sitio
+          cp index.html estilo.css dibujos.js app.js data.js _sitio/
+
+      - uses: actions/configure-pages@v6
+        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+        with:
+          path: _sitio
+
+      - id: publicar
+        uses: actions/deploy-pages@v5
+        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
