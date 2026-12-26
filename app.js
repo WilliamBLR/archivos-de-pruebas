@@ -316,14 +316,20 @@
   });
 
   // Revisa cada cierto rato si la lista cambió. Se recarga sola, salvo que estés viendo una prueba o buscando.
-  let lista = null, hayNuevo = false;
+  // Compara con lo que se está mostrando, porque el navegador puede haber abierto una copia guardada.
+  const huella = ramos => JSON.stringify(ramos.map(r => [r.id, (r.grupos || r.carpetas).map(g => [g.id, g.nombre, g.periodo, (g.archivos || []).map(a => [a.id, a.etiqueta])])]));
+  const mostrada = huella(window.BANCO.ramos);
+  let hayNuevo = false;
   async function revisar() {
     try {
       const r = await fetch('data.js', {cache: 'no-cache'});
       if (!r.ok) return;
       const texto = await r.text();
-      if (lista === null) lista = texto;
-      else if (texto !== lista) hayNuevo = true;
+      const ramos = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1)).ramos;
+      const nueva = huella(ramos);
+      const falta = nueva !== mostrada && sessionStorage.getItem('banco.recarga') !== nueva;
+      if (falta) hayNuevo = true;
+      if (falta) sessionStorage.setItem('banco.recarga', nueva); // una sola recarga por cada lista nueva
     } catch { return; } // sin conexión: se intenta en la próxima vuelta
     if (hayNuevo && !actual && !buscar.value) location.reload();
   }
