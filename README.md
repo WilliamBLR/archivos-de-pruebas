@@ -4,7 +4,7 @@ Pruebas, controles y pautas del módulo básico de ingeniería de la USACH, orde
 
 **Página:** https://williamblr.github.io/archivos-de-pruebas/
 
-Los archivos están en Google Drive. Cada 15 minutos, aproximadamente, una acción de GitHub relee la carpeta y actualiza la página.
+Los archivos están en Google Drive. Una acción de GitHub relee la carpeta y publica solo si hay cambios. La llama cada 10 minutos una tarea del computador del autor; el horario propio de GitHub queda de respaldo, porque se salta muchas revisiones.
 
 ## Cómo nombrar los archivos
 

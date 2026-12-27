@@ -1,3 +1,4 @@
+/* Banco de evaluaciones: colores por área, claro y oscuro según el sistema */
 :root{
   color-scheme:light dark;
   --fondo:light-dark(#fff,#111615);
