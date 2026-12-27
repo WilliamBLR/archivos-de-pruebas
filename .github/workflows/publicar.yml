@@ -5,7 +5,12 @@ on:
     branches: [main]
   schedule:
     - cron: "7,22,37,52 * * * *" # cada 15 minutos
-  workflow_dispatch:
+  workflow_dispatch: # también lo llama cada 10 minutos una tarea del computador, porque el horario de GitHub se salta revisiones
+    inputs:
+      forzar:
+        description: Publicar aunque no haya archivos nuevos
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -48,18 +53,18 @@ jobs:
           fi
 
       - name: Preparar la página
-        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
         run: |
           python3 paginas.py _sitio
 
       - uses: actions/configure-pages@v6
-        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
 
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
         with:
           path: _sitio
 
       - id: publicar
         uses: actions/deploy-pages@v5
-        if: github.event_name != 'schedule' || steps.lista.outputs.cambio == 'si'
+        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
