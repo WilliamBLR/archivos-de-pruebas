@@ -32,7 +32,8 @@ def leer_raiz():
 RAMOS = [
     {"id": "algebra1", "area": "mate", "nombre": "Álgebra I", "nivel": 1, "clave": "Nivel 1 - Álgebra I", "sol": False},
     {"id": "fisica1", "area": "fisica", "nombre": "Física I", "nivel": 1, "clave": "Nivel 1 - Física I", "sol": False},
-    {"id": "algebra2", "area": "mate", "nombre": "Álgebra II", "nivel": 2, "clave": "Nivel 2 - Álgebra 2", "sol": False},
+    {"id": "algebra2", "area": "mate", "nombre": "Álgebra II", "nivel": 2, "clave": "Nivel 2 - Álgebra 2", "sol": False,
+     "videos": "Videos de clases (Michael Yañez)"},
     {"id": "progra", "area": "info", "nombre": "Fundamentos de Programación", "nivel": 2,
      "clave": "Nivel 2 - Fundamentos de Programación", "modo": "carpetas"},
     {"id": "calculo3", "area": "mate", "nombre": "Cálculo III", "nivel": 3, "clave": "Nivel 3 - Calculo III", "sol": True},
@@ -155,11 +156,11 @@ def limpiar(resto, sol):
     return " · ".join(partes)
 
 
-def coleccion(ruta, ext):
+def coleccion(ramo, ruta, ext):
     """Nombre con que se agrupa el material que no es evaluación."""
     carpeta = ruta[0] if ruta else "Otros"
     if re.match(r"clases", carpeta, re.I):
-        return "Videos de clases" if ext == "mp4" else "Apuntes de clases"
+        return ramo.get("videos", "Videos de clases") if ext == "mp4" else "Apuntes de clases"
     return {"Pizarras Ayudantias Online": "Pizarras de ayudantías", "Ayudantias": "Ayudantías",
             "Guías": "Guías", "Ejercicios": "Ejercicios resueltos",
             "EDO Python": "Pautas de Python"}.get(carpeta, carpeta)
@@ -198,7 +199,7 @@ def procesar(ramo, archivos):
                 revisar.append((a, "posible duplicado"))
         else:
             sol = bool(re.search(r"soluci|pauta", base, re.I))
-            clave = ("Material", base, " / ".join(a["ruta"]), coleccion(a["ruta"], ext))
+            clave = ("Material", base, " / ".join(a["ruta"]), coleccion(ramo, a["ruta"], ext))
             etiqueta = {"mp4": "Video", "png": "Imagen", "jpg": "Imagen", "jpeg": "Imagen"}.get(ext, "Documento")
             if not en_material:
                 revisar.append((a, "no se reconoce qué evaluación es"))
