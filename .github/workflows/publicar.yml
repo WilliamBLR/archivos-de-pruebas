@@ -37,34 +37,46 @@ jobs:
           TZ: America/Santiago
         run: python3 actualizar.py
 
+      - name: Armar la página
+        run: python3 paginas.py _sitio
+
       - name: Guardar la lista si cambió
-        id: lista
         run: |
-          if git diff --quiet -- data.js; then
-            echo "cambio=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "cambio=si" >> "$GITHUB_OUTPUT"
+          git add data.js compartir
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data.js
             git commit -m "Actualizar lista de archivos"
             git pull --rebase origin main
             git push
           fi
 
-      - name: Preparar la página
-        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
+      # Se compara con lo que está en internet: si una publicación falla, la siguiente revisión la completa.
+      - name: Comparar con lo publicado
+        id: sitio
         run: |
-          python3 paginas.py _sitio
+          (cd _sitio && find . -type f ! -name version.txt | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-20) > _sitio/version.txt
+          en_linea=$(curl -sf --max-time 20 "https://williamblr.github.io/archivos-de-pruebas/version.txt?r=$GITHUB_RUN_ID" || true)
+          echo "nueva: $(cat _sitio/version.txt)  publicada: ${en_linea:0:20}"
+          if [ "$(cat _sitio/version.txt)" = "$en_linea" ]; then echo "publicar=no"; else echo "publicar=si"; fi >> "$GITHUB_OUTPUT"
 
       - uses: actions/configure-pages@v6
-        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
+        if: inputs.forzar || steps.sitio.outputs.publicar == 'si'
 
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
+        if: inputs.forzar || steps.sitio.outputs.publicar == 'si'
         with:
           path: _sitio
 
       - id: publicar
         uses: actions/deploy-pages@v5
-        if: github.event_name == 'push' || inputs.forzar || steps.lista.outputs.cambio == 'si'
+        if: inputs.forzar || steps.sitio.outputs.publicar == 'si'
+        continue-on-error: true
+
+      - name: Esperar antes de reintentar
+        if: steps.publicar.outcome == 'failure'
+        run: sleep 20
+
+      - name: Reintentar la publicación
+        if: steps.publicar.outcome == 'failure'
+        uses: actions/deploy-pages@v5
