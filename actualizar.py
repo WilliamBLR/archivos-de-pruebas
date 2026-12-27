@@ -33,7 +33,9 @@ RAMOS = [
     {"id": "algebra1", "area": "mate", "nombre": "Álgebra I", "nivel": 1, "clave": "Nivel 1 - Álgebra I", "sol": False},
     {"id": "fisica1", "area": "fisica", "nombre": "Física I", "nivel": 1, "clave": "Nivel 1 - Física I", "sol": False},
     {"id": "algebra2", "area": "mate", "nombre": "Álgebra II", "nivel": 2, "clave": "Nivel 2 - Álgebra 2", "sol": False,
-     "videos": "Videos de clases (Michael Yañez)"},
+     # los videos tienen su propio link para compartir: /algebra2/videos/
+     "videos": {"nombre": "Videos de clases (Michael Yañez)", "profesor": "Michael Yañez",
+                "temas": "matrices, determinantes, sistemas de ecuaciones, espacios vectoriales, transformaciones lineales y valores propios"}},
     {"id": "progra", "area": "info", "nombre": "Fundamentos de Programación", "nivel": 2,
      "clave": "Nivel 2 - Fundamentos de Programación", "modo": "carpetas"},
     {"id": "calculo3", "area": "mate", "nombre": "Cálculo III", "nivel": 3, "clave": "Nivel 3 - Calculo III", "sol": True},
@@ -160,7 +162,7 @@ def coleccion(ramo, ruta, ext):
     """Nombre con que se agrupa el material que no es evaluación."""
     carpeta = ruta[0] if ruta else "Otros"
     if re.match(r"clases", carpeta, re.I):
-        return ramo.get("videos", "Videos de clases") if ext == "mp4" else "Apuntes de clases"
+        return ramo.get("videos", {}).get("nombre", "Videos de clases") if ext == "mp4" else "Apuntes de clases"
     return {"Pizarras Ayudantias Online": "Pizarras de ayudantías", "Ayudantias": "Ayudantías",
             "Guías": "Guías", "Ejercicios": "Ejercicios resueltos",
             "EDO Python": "Pautas de Python"}.get(carpeta, carpeta)
@@ -239,6 +241,8 @@ def main():
             print("No encontré la carpeta de", r["nombre"])
             continue
         salida = {"id": r["id"], "nombre": r["nombre"], "nivel": r["nivel"], "area": r["area"]}
+        if "videos" in r:
+            salida["videos"] = r["videos"]
         if r.get("modo") == "carpetas":
             salida["carpetas"] = [{"id": x["id"], "nombre": x["nombre"]} for x in listar(c["id"]) if x["carpeta"]]
             print(f'{r["nombre"]}: {len(salida["carpetas"])} carpetas')

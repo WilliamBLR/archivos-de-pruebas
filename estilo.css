@@ -124,7 +124,11 @@ kbd{font:inherit;font-size:13px;line-height:22px;min-width:24px;padding:0 6px;te
 .tiempo i.si{background:var(--texto);animation:crece .5s var(--curva) backwards;animation-delay:calc(var(--i)*35ms + var(--j)*22ms + 120ms)}
 .anos{display:flex;justify-content:space-between;font-size:13px;color:var(--suave);margin-top:6px;font-variant-numeric:tabular-nums}
 details{border:1.5px solid var(--linea);border-radius:14px;background:var(--alto);overflow:hidden}
-details+details{margin-top:10px}
+.coleccion{position:relative;scroll-margin-top:84px}
+.coleccion+.coleccion{margin-top:10px}
+.con-boton summary{padding-right:172px}
+.enviar{position:absolute;top:9px;right:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:44px;padding:0 14px 0 11px;border-radius:10px;font-weight:600;color:var(--texto);background:var(--velo);transition:background .2s}
+.enviar:hover{background:color-mix(in srgb,var(--texto) 22%,var(--fondo))}
 summary{display:flex;align-items:center;gap:14px;padding:17px 20px;cursor:pointer;list-style:none;font-weight:600;font-size:18px;transition:background .2s}
 summary::-webkit-details-marker{display:none}
 summary:hover{background:var(--velo)}
@@ -215,6 +219,12 @@ details[open]::details-content{height:auto}
   .ramo .nombre{font-size:18px;hyphens:auto}
   .franja canvas{width:100%;opacity:.45}
   .cuerpo{padding-top:14px;gap:24px}
+  .con-boton summary{padding-right:70px;flex-wrap:wrap;gap:2px 14px}
+  .con-boton summary>span{flex:1}
+  .con-boton summary small{flex:0 0 100%;margin-left:34px}
+  .enviar{top:16px;padding:0 11px}
+  .enviar span{position:absolute;right:0;top:-34px;padding:4px 10px;border-radius:8px;background:var(--tinta);color:var(--fondo);font-size:14px;white-space:nowrap;opacity:0;pointer-events:none}
+  .enviar.avisa span{opacity:1}
   .interruptor{position:static;flex:1 0 100%}
   .seccion{flex:1 0 100%;max-width:none}
   .tarjetas{grid-template-columns:1fr 1fr;gap:10px}

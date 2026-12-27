@@ -113,7 +113,8 @@
     h('span', {}, titulo, nota && h('small', {}, nota)), icono('ir'));
 
   // ---------- Página de un ramo ----------
-  function paginaRamo(r) {
+  function paginaRamo(r, conVideos) {
+    if (conVideos) soloSol = false; // los videos no cuentan como solución y quedarían ocultos
     const cuerpo = h('div', {class: 'ancho cuerpo ' + r.clase});
     const llenar = () => {
       if (r.carpetas) {
@@ -125,14 +126,21 @@
       }
       let i = 0;
       const abiertas = new Set([...cuerpo.querySelectorAll('details[open]')].map(d => d.dataset.n));
+      if (conVideos && !cuerpo.firstChild) abiertas.add(r.videos.nombre);
       const secciones = Object.keys(TIPOS).map(tipo => {
         const suyas = r.entradas.filter(e => e.tipo === tipo).map(e => [e, e.archivos.filter(pasa)]).filter(([, as]) => as.length);
         if (!suyas.length) return null;
         return h('section', {class: tipo === 'Material' ? 'seccion toda' : 'seccion', style: '--n:' + suyas.length}, h('h2', {}, TIPOS[tipo]),
           tipo === 'Material'
-            ? suyas.map(([e, as]) => h('details', {'data-n': e.nombre, open: abiertas.has(e.nombre) ? '' : null},
-                h('summary', {icono: 'abre'}, e.nombre, h('small', {}, cuantos(as.length, 'archivo', 'archivos'))),
-                h('div', {class: 'archivos'}, as.map(a => fila(a, a.etiqueta, a.nota)))))
+            ? suyas.map(([e, as]) => {
+                const videos = r.videos?.nombre === e.nombre;
+                return h('div', {class: 'coleccion' + (videos ? ' con-boton' : ''), id: videos ? 'videos' : null},
+                  h('details', {'data-n': e.nombre, open: abiertas.has(e.nombre) ? '' : null},
+                    h('summary', {icono: 'abre'}, h('span', {}, e.nombre), h('small', {}, videos ? cuantos(as.length, 'video', 'videos') : cuantos(as.length, 'archivo', 'archivos'))),
+                    h('div', {class: 'archivos'}, as.map(a => fila(a, a.etiqueta, a.nota)))),
+                  videos && h('button', {type: 'button', class: 'enviar', icono: 'enviar', title: 'Compartir los videos',
+                    onclick: ev => compartir('r/' + r.id + '/videos', e.nombre + ' · ' + r.nombre, ev.currentTarget)}, h('span', {'aria-live': 'polite'}, 'Compartir')));
+              })
             : h('div', {class: 'tarjetas'}, suyas.map(([e, as]) => tarjeta(e, as, i++))));
       }).filter(Boolean);
       const interruptor = h('label', {class: 'interruptor'},
@@ -147,19 +155,20 @@
       h('div', {class: 'franja ' + r.clase, style: 'view-transition-name:campo'}, lienzo(r),
         h('div', {class: 'ancho'},
           h('div', {class: 'arriba'}, h('a', {class: 'volver', ...link(''), icono: 'atras'}, 'Malla'),
-            h('button', {type: 'button', class: 'volver', icono: 'enviar', onclick: ev => compartir(r, ev.currentTarget)}, h('span', {'aria-live': 'polite'}, 'Compartir'))),
+            h('button', {type: 'button', class: 'volver', icono: 'enviar', onclick: ev => compartir('r/' + r.id, r.nombre, ev.currentTarget)}, h('span', {'aria-live': 'polite'}, 'Compartir'))),
           h('div', {}, h('h1', {}, r.nombre),
             h('p', {}, 'Nivel ' + r.nivel + ', ' + (r.carpetas ? cuantos(r.carpetas.length, 'carpeta', 'carpetas') : cuantos(r.total, 'archivo', 'archivos') + rango))))),
       cuerpo];
   }
 
   // En el celular abre el menú de compartir; en el computador copia el link
-  async function compartir(r, boton) {
-    const url = urlDe('r/' + r.id), texto = boton.querySelector('span');
-    if (TACTIL.matches && navigator.share) return navigator.share({title: r.nombre, url}).catch(() => {}); // cerró el menú
+  async function compartir(ruta, titulo, boton) {
+    const url = urlDe(ruta), texto = boton.querySelector('span');
+    if (TACTIL.matches && navigator.share) return navigator.share({title: titulo, url}).catch(() => {}); // cerró el menú
     try { await navigator.clipboard.writeText(url); texto.textContent = 'Link copiado'; }
-    catch { texto.textContent = 'Copia el link de arriba'; }
-    setTimeout(() => { texto.textContent = 'Compartir'; }, 2200);
+    catch { return void prompt('Copia este link:', url); } // el navegador no dejó copiarlo solo
+    boton.classList.add('avisa');
+    setTimeout(() => { texto.textContent = 'Compartir'; boton.classList.remove('avisa'); }, 2200);
   }
 
   function tarjeta(e, as, i) {
@@ -277,7 +286,7 @@
   }
 
   // ---------- Navegación ----------
-  // Rutas: '' portada, 'r/<ramo>' ramo, '<id de Drive>' archivo.
+  // Rutas: '' portada, 'r/<ramo>' ramo, 'r/<ramo>/videos' sus videos, '<id de Drive>' archivo.
   // Cada ramo tiene su propia dirección (/fisica1/) para que al compartirla se vea su imagen; el archivo va después del #.
   function urlDe(ruta) {
     const a = porId.get(ruta);
@@ -286,9 +295,9 @@
   function link(ruta) { return {href: urlDe(ruta), 'data-ruta': ruta}; }
   const esRamo = id => RAMOS.some(r => r.id === id);
   function leerRuta() {
-    const tras = location.hash.slice(1), carpeta = location.pathname.slice(BASE.pathname.length).split('/')[0];
+    const tras = location.hash.slice(1), [carpeta, parte] = location.pathname.slice(BASE.pathname.length).split('/');
     if (porId.has(tras) || tras.startsWith('r/') && esRamo(tras.slice(2))) return tras; // '#r/…' son los links antiguos
-    return esRamo(carpeta) ? 'r/' + carpeta : '';
+    return esRamo(carpeta) ? 'r/' + carpeta + (parte === 'videos' && RAMOS.find(r => r.id === carpeta).videos ? '/videos' : '') : '';
   }
   function ir(ruta) {
     if (ruta !== rutaActual) history.pushState(null, '', urlDe(ruta));
@@ -299,11 +308,12 @@
 
   function pintar() {
     const ruta = leerRuta(), q = palabras(buscar.value);
-    const archivo = porId.get(ruta), ramo = RAMOS.find(r => ruta === 'r/' + r.id);
+    const archivo = porId.get(ruta), ramo = RAMOS.find(r => ruta.startsWith('r/') && ruta.split('/')[1] === r.id), conVideos = ruta.endsWith('/videos');
     visor = null; actual = null; rutaActual = ruta;
-    document.title = 'Banco de evaluaciones' + (ramo ? ' · ' + ramo.nombre : '');
+    document.title = 'Banco de evaluaciones' + (ramo ? ' · ' + ramo.nombre + (conVideos ? ', videos de clases' : '') : '');
     document.body.dataset.vista = q.length ? 'busqueda' : archivo ? 'visor' : ramo ? 'ramo' : 'portada';
-    $('vista').replaceChildren(...[q.length ? resultados(q) : archivo ? paginaVisor(archivo) : ramo ? paginaRamo(ramo) : portada()].flat());
+    $('vista').replaceChildren(...[q.length ? resultados(q) : archivo ? paginaVisor(archivo) : ramo ? paginaRamo(ramo, conVideos) : portada()].flat());
+    if (ramo && conVideos && !q.length) $('videos')?.scrollIntoView();
   }
 
   function navegar() {
@@ -311,9 +321,9 @@
     if (ruta === previa && !buscar.value) return;
     if (hayNuevo && !porId.has(ruta)) return location.reload();
     buscar.value = '';
-    const pieza = id => id && document.querySelector(`[data-ramo="${id.replace('r/', '')}"]`);
+    const pieza = id => id && document.querySelector(`[data-ramo="${id.split('/')[1]}"]`);
     const marcar = e => { if (e) e.style.viewTransitionName = 'campo'; };
-    const cambio = () => { pintar(); scrollTo(0, 0); marcar(pieza(previa)); $('vista').focus({preventScroll: true}); };
+    const cambio = () => { scrollTo(0, 0); pintar(); marcar(pieza(previa)); $('vista').focus({preventScroll: true}); };
     if (!document.startViewTransition || quieto.matches || document.hidden) return cambio();
     marcar(pieza(ruta));
     const paso = document.startViewTransition(cambio);
@@ -371,4 +381,12 @@
 
   history.replaceState(null, '', urlDe(leerRuta()));
   pintar();
+  // Al cargar la letra cambian los altos: se vuelve a ubicar la sección, salvo que ya hayas movido la página
+  if (rutaActual.endsWith('/videos')) {
+    let movida = false;
+    for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => { movida = true; }, {once: true, passive: true});
+    const ubicar = () => { if (!movida) $('videos')?.scrollIntoView(); };
+    requestAnimationFrame(() => document.fonts.ready.then(ubicar));
+    addEventListener('load', ubicar);
+  }
 })();

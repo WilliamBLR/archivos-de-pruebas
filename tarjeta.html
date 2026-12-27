@@ -24,6 +24,9 @@ canvas{position:static;width:100%;height:100%}
 .uno.medio h1{font-size:100px}
 .uno.largo h1{white-space:normal;font-size:88px;max-width:11em}
 .uno p{font-size:46px;line-height:1.2;margin-top:24px}
+.uno.videos .dibujo{height:420px;opacity:.55}
+.play{position:absolute;right:210px;top:84px;width:220px;height:220px;border-radius:50%;background:#fff;color:var(--campo);display:grid;place-items:center}
+.play svg{width:112px;height:112px;fill:currentColor;stroke:none;margin-left:16px}
 /* Todos */
 .todos{position:absolute;inset:0;display:grid;grid-template-rows:236px 1fr;background:#fff;color:#10201e}
 .todos .texto{padding:46px 56px 0;display:flex;justify-content:space-between;align-items:flex-start}
@@ -41,7 +44,7 @@ canvas{position:static;width:100%;height:100%}
 <script src="dibujos.js"></script>
 <script>
 const T = {algebra1: 1.5, fisica1: 1.2, algebra2: 1.4, calculo3: 1, electro: 1, edo: 1, progra: 9};
-const id = new URLSearchParams(location.search).get('ramo'), ramo = BANCO.ramos.find(r => r.id === id);
+const id = new URLSearchParams(location.search).get('ramo'), videos = location.search.includes('parte=videos'), ramo = BANCO.ramos.find(r => r.id === id);
 const nodo = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
 const signo = colores => { const s = nodo('i', 'signo'); for (const c of colores) { const b = nodo('b'); b.style.background = c; s.append(b); } return s; };
 const clase = r => ['mate', 'fisica', 'info'].includes(r.area) ? r.area : 'otra';
@@ -58,7 +61,12 @@ if (ramo) {
   const n = ramo.nombre.length, caja = nodo('div', `uno ${clase(ramo)} ${n > 24 ? 'largo' : n > 13 ? 'medio' : ''}`), d = nodo('div', 'dibujo'), t = nodo('div', 'texto');
   const quien = nodo('div', 'quien'); quien.append(signo(['#fff', '#fff', '#fff', '#fff']), 'Banco de evaluaciones');
   const abajo = nodo('div'); abajo.append(nodo('h1', '', ramo.nombre), nodo('p', '', ramo.carpetas ? 'PEP, laboratorios y guías' : 'PEP, controles y pautas'));
-  t.append(quien, abajo); caja.append(d, t); document.body.append(caja); dibujo(d, ramo, 1.6);
+  if (videos) {
+    caja.className = `uno medio videos ${clase(ramo)}`;
+    abajo.firstChild.textContent = 'Videos de clases'; abajo.lastChild.textContent = `${ramo.nombre}, profesor ${ramo.videos.profesor}`;
+    const play = nodo('div', 'play'); play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 6 3.5z"/></svg>'; caja.append(play);
+  }
+  t.append(quien, abajo); caja.prepend(d); caja.append(t); document.body.append(caja); dibujo(d, ramo, 1.6);
 } else {
   const caja = nodo('div', 'todos'), t = nodo('div', 'texto'), izq = nodo('div'), malla = nodo('div', 'malla-t');
   izq.append(nodo('h1', '', 'Banco de evaluaciones'), nodo('p', '', 'PEP, controles y pautas del módulo básico'));

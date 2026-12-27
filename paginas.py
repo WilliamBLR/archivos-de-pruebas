@@ -32,12 +32,18 @@ def enumerar(cosas):
     return ", ".join(cosas[:-1]) + (" e " if cosas[-1][0] in "IiÍí" else " y ") + cosas[-1]
 
 
-def resumen(banco, ramo):
+def resumen(banco, ramo, videos=False):
     """Título y descripción. Lo importante va primero: WhatsApp muestra unas dos líneas."""
     if ramo is None:
         return ("Banco de evaluaciones del módulo básico",
                 f'{banco["total"]} archivos para ver y descargar: PEP, controles y pautas de '
                 f'{enumerar([r["nombre"] for r in banco["ramos"]])}, ordenados por semestre.')
+    if videos:
+        suyos = [g for g in ramo["grupos"] if g["detalle"] == ramo["videos"]["nombre"]]
+        semanas = sorted({int(g["nota"].split()[-1]) for g in suyos if g["nota"].startswith("Semana ")})
+        rango = f", de la semana {semanas[0]} a la {semanas[-1]}" if len(semanas) > 1 else ""
+        return (f'Videos de clases de {ramo["nombre"]}',
+                f'{len(suyos)} clases del profesor {ramo["videos"]["profesor"]}{rango}: {ramo["videos"]["temas"]}.')
     if "carpetas" in ramo:
         return (f'{ramo["nombre"]}: PEP, laboratorios y guías',
                 f'{len(ramo["carpetas"])} carpetas con pruebas, controles, laboratorios y guías. Nivel {ramo["nivel"]} del módulo básico.')
@@ -63,10 +69,11 @@ def huella(archivo):
     return hashlib.sha256(archivo.read_bytes()).hexdigest()[:10]
 
 
-def pagina(banco, ramo=None):
-    titulo, texto = resumen(banco, ramo)
-    direccion = URL + (ramo["id"] + "/" if ramo else "")
-    imagen = IMAGENES / f'{ramo["id"] if ramo else "general"}.png'
+def pagina(banco, ramo=None, videos=False):
+    titulo, texto = resumen(banco, ramo, videos)
+    direccion = URL + (ramo["id"] + "/" if ramo else "") + ("videos/" if videos else "")
+    raiz = "../../" if videos else "../" if ramo else ""
+    imagen = IMAGENES / f'{ramo["id"] if ramo else "general"}{"-videos" if videos else ""}.png'
     if not imagen.exists():
         imagen = IMAGENES / "general.png"
     datos = [("property", "og:type", "website"), ("property", "og:site_name", "Banco de evaluaciones"), ("property", "og:locale", "es_CL"),
@@ -83,9 +90,9 @@ def pagina(banco, ramo=None):
     p = p.replace(MARCA, "\n".join(cabeza))
     if ramo:
         p = p.replace("<title>Banco de evaluaciones</title>", f'<title>Banco de evaluaciones · {html.escape(ramo["nombre"])}</title>')
-        p = p.replace('href="./"', 'href="../"')
+        p = p.replace('href="./"', f'href="{raiz}"')
     for a in ARCHIVOS:  # con la huella en el nombre, el navegador nunca mezcla archivos viejos con nuevos
-        p = p.replace(f'"{a}"', f'"{"../" if ramo else ""}{a}?v={huella(AQUI / a)}"')
+        p = p.replace(f'"{a}"', f'"{raiz}{a}?v={huella(AQUI / a)}"')
     return p
 
 
@@ -96,7 +103,7 @@ def fotografiar(nombre):
         return False
     IMAGENES.mkdir(exist_ok=True)
     destino = IMAGENES / f"{nombre}.png"
-    direccion = (AQUI / "tarjeta.html").as_uri() + ("" if nombre == "general" else f"?ramo={nombre}")
+    direccion = (AQUI / "tarjeta.html").as_uri() + ("" if nombre == "general" else "?ramo=" + nombre.replace("-videos", "&parte=videos"))
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as perfil:
         try:
             subprocess.run([chrome, "--headless", "--hide-scrollbars", "--force-device-scale-factor=1", "--window-size=1200,630",
@@ -107,11 +114,15 @@ def fotografiar(nombre):
     return destino.exists()
 
 
+def imagenes(banco):
+    return ["general"] + [r["id"] for r in banco["ramos"]] + [r["id"] + "-videos" for r in banco["ramos"] if "videos" in r]
+
+
 def armar(destino):
     banco = leer_banco()
-    for r in banco["ramos"]:
-        if not (IMAGENES / f'{r["id"]}.png').exists():  # ramo nuevo: si falla, usa la imagen general
-            print("Imagen nueva:", r["nombre"], fotografiar(r["id"]))
+    for n in imagenes(banco):
+        if not (IMAGENES / f"{n}.png").exists():  # ramo nuevo: si falla, usa la imagen general
+            print("Imagen nueva:", n, fotografiar(n))
     destino.mkdir(parents=True, exist_ok=True)
     for a in ARCHIVOS:
         shutil.copy(AQUI / a, destino)
@@ -120,12 +131,15 @@ def armar(destino):
     for r in banco["ramos"]:
         (destino / r["id"]).mkdir(exist_ok=True)
         (destino / r["id"] / "index.html").write_text(pagina(banco, r), encoding="utf-8")
-    print("Sitio listo:", 1 + len(banco["ramos"]), "páginas")
+        if "videos" in r:
+            (destino / r["id"] / "videos").mkdir(exist_ok=True)
+            (destino / r["id"] / "videos" / "index.html").write_text(pagina(banco, r, True), encoding="utf-8")
+    print("Sitio listo:", len(imagenes(banco)), "páginas")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--imagenes"]:
-        for n in ["general"] + [r["id"] for r in leer_banco()["ramos"]]:
+        for n in imagenes(leer_banco()):
             print(n, fotografiar(n))
     else:
         armar(Path(sys.argv[1] if len(sys.argv) > 1 else "_sitio"))

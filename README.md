@@ -15,7 +15,7 @@ Un ramo nuevo aparece solo si su carpeta se llama, por ejemplo, `Nivel 1 - Cálc
 
 ## Links para compartir
 
-Cada ramo tiene su propia dirección, por ejemplo https://williamblr.github.io/archivos-de-pruebas/fisica1/, con su imagen y su resumen. Los arma `paginas.py`. Si cambias el diseño de `tarjeta.html`, vuelve a crear las imágenes con `python paginas.py --imagenes`.
+Cada ramo tiene su propia dirección, por ejemplo https://williamblr.github.io/archivos-de-pruebas/fisica1/, con su imagen y su resumen. Los videos de Álgebra II también tienen el suyo: https://williamblr.github.io/archivos-de-pruebas/algebra2/videos/. Los arma `paginas.py`. Si cambias el diseño de `tarjeta.html`, vuelve a crear las imágenes con `python paginas.py --imagenes`.
 
 ## Probarla en el computador
 

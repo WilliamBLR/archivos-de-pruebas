@@ -21,15 +21,16 @@ class Pagina(SimpleHTTPRequestHandler):
     def do_GET(self):
         # la portada y cada ramo se arman al momento, igual que en el sitio publicado
         partes = [p for p in self.path.split("?")[0].split("/") if p]
-        if len(partes) < 2:
+        if len(partes) < 2 or partes[1:] == ["videos"]:
             banco = paginas.leer_banco()
-            ramo = next((r for r in banco["ramos"] if partes == [r["id"]]), None)
+            ramo = next((r for r in banco["ramos"] if partes[:1] == [r["id"]]), None)
+            videos = bool(ramo and partes[1:] and "videos" in ramo)
             if ramo and not self.path.split("?")[0].endswith("/"):
                 self.send_response(301)
-                self.send_header("Location", f'/{ramo["id"]}/')
+                self.send_header("Location", "/" + "/".join(partes) + "/")
                 return self.end_headers()
-            if ramo or not partes:
-                cuerpo = paginas.pagina(banco, ramo).encode("utf-8")
+            if ramo and (videos or not partes[1:]) or not partes:
+                cuerpo = paginas.pagina(banco, ramo, videos).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(cuerpo)))
